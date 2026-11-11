@@ -298,7 +298,18 @@ input:focus-visible,select:focus-visible{outline:none}
 /* Apresentacao (previa dos slides) */
 .apr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:1rem}
 .apr-sl{position:relative;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.14);background:#fff;font-family:Arial,Helvetica,sans-serif}
-.apr-n{font-size:11px;color:#888;font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.apr-n{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#888;font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+.apr-n span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apr-eye{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;border:1.5px solid #e3dfdf;background:#fff;color:#555;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0}
+.apr-eye:hover{border-color:var(--blue);color:var(--blue)}
+.apr-eye i{font-size:14px}
+.apr-it.off .apr-n{color:#b0b0b0}
+.apr-it.off .apr-eye{background:var(--blue);border-color:var(--blue);color:#fff}
+.apr-it.off .apr-sl>*:not(.apr-tag){opacity:.28;filter:grayscale(1)}
+.apr-tag{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:800;color:#555;font-family:inherit}
+.apr-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1.5px solid #e3dfdf;border-radius:8px;padding:.55rem .8rem;margin-bottom:1rem;font-size:12.5px;color:#555}
+.apr-info>i{font-size:17px;color:#888}
+.apr-lnk{margin-left:auto;display:inline-flex;align-items:center;gap:5px;border:none;background:none;color:var(--blue);font-weight:700;font-size:12.5px;cursor:pointer;padding:0}
 @media (max-width:560px){.apr-grid{grid-template-columns:1fr}}
 /* Recibo do premio */
 .rec-list{display:flex;flex-direction:column;gap:1rem;max-width:980px}
@@ -3898,11 +3909,11 @@ function rBkp(){
 
 
 // ═══ APRESENTACAO (PPTX) - PREMIO CARTAO: explicacao das perdas para os colaboradores ═══
-var APR={ano:"",mes:null,nomes:true};
+var APR={ano:"",mes:null,nomes:true,oc:null};
 var APR_LIB="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js";
 var APR_W=10,APR_H=5.625,APR_FONT="Arial";
 var MESL=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-var APC={ink:"231F20",steel:"161415",bl:"ED0010",b:"B5000D",red:"C0392B",grn:"1A7A4A",gld:"E6A817",pur:"7B3FA0",org:"D35400",line:"E3DFDF",bg:"F7F5F5",txt:"333333",mut:"8A8A8A"};
+var APC={ink:"231F20",steel:"161415",bl:"ED0010",b:"B5000D",red:"C0392B",grn:"1A7A4A",gld:"E6A817",gldT:"B07D0A",pur:"7B3FA0",org:"D35400",line:"E3DFDF",bg:"F6F4F4",txt:"333333",mut:"8A8A8A",soft:"C9CED6",dk:"2A2627"};
 
 function aprLoadLib(cb){
   if(window.PptxGenJS){if(cb)cb();return;}
@@ -3915,13 +3926,26 @@ function aprLoadLib(cb){
 }
 function aprHex(c){return String(c||"000000").replace("#","").toUpperCase();}
 function aprP(v){return (v||0).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";}
+function aprInt(v){return "R$ "+Math.round(v||0).toLocaleString("pt-BR");}
 function aprNome(n){var w=String(n||"").split(" - ")[0].trim().split(/\s+/);var k=/^(DA|DE|DO|DOS|DAS|E)$/i.test(w[1]||"")?3:2;return w.slice(0,k).join(" ");}
+function aprTxtCor(c){return c===APC.gld?APC.gldT:c;}
+function aprPctCor(p){return p>=90?APC.grn:p>=70?"C98A06":APC.red;}
 function aprRuns(t,o){
   o=o||{};
   var base={size:o.size||14,bold:!!o.bold,color:o.color||APC.ink,italic:!!o.italic};
   if(!Array.isArray(t))return [Object.assign({t:String(t==null?"":t)},base)];
   return t.map(function(r){return Object.assign({},base,r,{t:String(r.t==null?"":r.t)});});
 }
+
+// ---- Slides ocultos (guardados neste navegador) ----
+function aprOcLoad(){
+  if(APR.oc)return APR.oc;
+  var o={};try{JSON.parse(localStorage.getItem("fermar_apr_ocultos")||"[]").forEach(function(k){o[k]=1;});}catch(e){}
+  return APR.oc=o;
+}
+function aprOcSave(){try{localStorage.setItem("fermar_apr_ocultos",JSON.stringify(Object.keys(APR.oc||{})));}catch(e){}}
+function aprToggle(id){aprOcLoad();if(APR.oc[id])delete APR.oc[id];else APR.oc[id]=1;aprOcSave();rApr();}
+function aprMostrarTodos(){APR.oc={};aprOcSave();rApr();}
 
 // ---- "Tela" de desenho: mesma funcao gera a previa (HTML) e o PowerPoint ----
 function aprCanvasHTML(){
@@ -3953,12 +3977,45 @@ function aprCanvasHTML(){
         +"<colgroup>"+o.colW.map(function(c){return "<col style='width:"+(c/tw*100)+"%'>";}).join("")+"</colgroup>";
       rows.forEach(function(r){
         h+="<tr>"+r.map(function(c){
-          return "<td style='height:"+(o.rowH*10)+"cqw;padding:0 .6cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:"+fs(.5)+" solid #"+APC.line+";"
+          return "<td style='height:"+(o.rowH*10)+"cqw;padding:0 .7cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:none;border-bottom:"+fs(.5)+" solid #"+APC.line+";"
             +"font-size:"+fs(c.size||o.size)+";font-weight:"+(c.bold?700:400)+";color:#"+aprHex(c.color||APC.txt)+";text-align:"+(c.align||"left")+";"
             +"background:"+(c.fill?"#"+aprHex(c.fill):"#fff")+"'>"+esc(c.t)+"</td>";
         }).join("")+"</tr>";
       });
       out.push(h+"</table>");
+    },
+    // Graficos: na previa viram SVG; no PowerPoint viram graficos nativos (editaveis)
+    chart:function(k,sp,x,y,w,h){
+      var W=w*100,H=h*100,g="";
+      function F(pt){return pt/72*100;}
+      function tx(t,px,py,sz,cor,b){return "<text x='"+px.toFixed(1)+"' y='"+py.toFixed(1)+"' font-size='"+F(sz).toFixed(2)+"' font-weight='"+(b?700:400)+"' fill='#"+aprHex(cor)+"' text-anchor='middle' dominant-baseline='central'>"+esc(t)+"</text>";}
+      if(k==="donut"){
+        var tot=sp.values.reduce(function(a,v){return a+v;},0)||1,cx=W/2,cy=H/2,R=Math.min(W,H)/2*.96,r=R*sp.hole/100,a=0;
+        var pt=function(rr,ang){var t=(ang-90)*Math.PI/180;return [cx+rr*Math.cos(t),cy+rr*Math.sin(t)];};
+        var ps=function(p){return p[0].toFixed(2)+" "+p[1].toFixed(2);};
+        sp.values.forEach(function(v,i){
+          if(v<=0)return;
+          var sw=v/tot*360,a1=a+sw,lg=sw>180?1:0,cor="#"+aprHex(sp.colors[i]);
+          if(sw>=359.9)g+="<circle cx='"+cx+"' cy='"+cy+"' r='"+((R+r)/2)+"' fill='none' stroke='"+cor+"' stroke-width='"+(R-r)+"'/>";
+          else g+="<path d='M"+ps(pt(R,a))+" A"+R+" "+R+" 0 "+lg+" 1 "+ps(pt(R,a1))+" L"+ps(pt(r,a1))+" A"+r+" "+r+" 0 "+lg+" 0 "+ps(pt(r,a))+" Z' fill='"+cor+"' stroke='#fff' stroke-width='"+F(1.5)+"'/>";
+          if(v/tot>=.05){var m=pt((R+r)/2,(a+a1)/2);g+=tx(Math.round(v/tot*100)+"%",m[0],m[1],11,"FFFFFF",true);}
+          a=a1;
+        });
+      }else if(k==="bars"){
+        var n=sp.labels.length,ns=sp.series.length,cw=W/n,gw=cw/(1+sp.gap/100),bw=gw/ns,ph=H*sp.plotH;
+        g+="<line x1='0' x2='"+W+"' y1='"+ph+"' y2='"+ph+"' stroke='#"+APC.line+"' stroke-width='"+F(1)+"'/>";
+        sp.labels.forEach(function(lb,i){
+          sp.series.forEach(function(se,j){
+            var v=se.values[i]||0,bh=v/sp.max*ph,bx=i*cw+(cw-gw)/2+j*bw;
+            if(v>0){
+              g+="<rect x='"+bx.toFixed(2)+"' y='"+(ph-bh).toFixed(2)+"' width='"+bw.toFixed(2)+"' height='"+bh.toFixed(2)+"' fill='#"+aprHex(se.color)+"'/>";
+              g+=tx(aprInt(v),bx+bw/2,ph-bh-F(sp.lbl*.8),sp.lbl,APC.txt,true);
+            }
+          });
+          g+=tx(lb,i*cw+cw/2,ph+F(11),10,"555555",false);
+        });
+      }
+      out.push("<svg style='position:absolute;"+pos(x,y,w,h)+"overflow:visible;font-family:Arial,Helvetica,sans-serif' viewBox='0 0 "+W+" "+H+"' preserveAspectRatio='none'>"+g+"</svg>");
     },
     html:function(){return out.join("");}
   };
@@ -3969,7 +4026,7 @@ function aprCanvasPPT(pptx,s){
     rect:function(x,y,w,h,o){
       o=o||{};
       var opt={x:x,y:y,w:w,h:h,fill:o.fill?{color:aprHex(o.fill),transparency:o.alpha||0}:{type:"none"}};
-      if(o.line)opt.line={color:aprHex(o.line),width:o.lw||.75};
+      opt.line=o.line?{color:aprHex(o.line),width:o.lw||.75}:{type:"none"};
       if(o.r)opt.rectRadius=o.r;
       s.addShape(o.r?pptx.ShapeType.roundRect:pptx.ShapeType.rect,opt);
     },
@@ -3982,27 +4039,30 @@ function aprCanvasPPT(pptx,s){
     table:function(rows,x,y,o){
       var tw=o.colW.reduce(function(a,c){return a+c;},0);
       var r2=rows.map(function(r){return r.map(function(c){
-        var op={bold:!!c.bold,color:aprHex(c.color||APC.txt),align:c.align||"left",valign:"middle",fontSize:c.size||o.size,fontFace:APR_FONT,margin:[0,.06,0,.06],
-          border:{type:"solid",pt:.5,color:APC.line}};
+        var op={bold:!!c.bold,color:aprHex(c.color||APC.txt),align:c.align||"left",valign:"middle",fontSize:c.size||o.size,fontFace:APR_FONT,margin:[0,.07,0,.07],
+          border:[{type:"none"},{type:"none"},{type:"solid",pt:.5,color:APC.line},{type:"none"}]};
         op.fill={color:aprHex(c.fill||"FFFFFF")};
         return {text:String(c.t==null?"":c.t),options:op};
       });});
       s.addTable(r2,{x:x,y:y,w:tw,colW:o.colW,rowH:o.rowH,autoPage:false});
+    },
+    chart:function(k,sp,x,y,w,h){
+      if(k==="donut"){
+        s.addChart(pptx.ChartType.doughnut,[{name:"Perdas",labels:sp.labels,values:sp.values}],{
+          x:x,y:y,w:w,h:h,holeSize:sp.hole,firstSliceAng:0,chartColors:sp.colors.map(aprHex),
+          showLegend:false,showTitle:false,showLabel:false,showValue:false,showPercent:true,dataLabelFormatCode:"0%",
+          dataLabelColor:"FFFFFF",dataLabelFontSize:11,dataLabelFontBold:true,dataLabelFontFace:APR_FONT,
+          dataBorder:{pt:1.5,color:"FFFFFF"},layout:{x:.02,y:.02,w:.96,h:.96}});
+      }else if(k==="bars"){
+        s.addChart(pptx.ChartType.bar,sp.series.map(function(se){return {name:se.name,labels:sp.labels,values:se.values.map(function(v){return Math.round((v||0)*100)/100;})};}),{
+          x:x,y:y,w:w,h:h,barDir:"col",barGrouping:"clustered",barGapWidthPct:sp.gap,chartColors:sp.series.map(function(se){return aprHex(se.color);}),
+          showLegend:false,showTitle:false,valAxisHidden:true,valAxisMinVal:0,valAxisMaxVal:sp.max,valGridLine:{style:"none"},catGridLine:{style:"none"},
+          catAxisLabelColor:"555555",catAxisLabelFontSize:10,catAxisLabelFontFace:APR_FONT,catAxisLineShow:true,catAxisLineColor:APC.line,
+          showValue:true,dataLabelPosition:"outEnd",dataLabelFontSize:sp.lbl,dataLabelFontBold:true,dataLabelColor:APC.txt,dataLabelFontFace:APR_FONT,
+          dataLabelFormatCode:"\\R$ #,##0;;;",layout:{x:0,y:0,w:1,h:sp.plotH}});
+      }
     }
   };
-}
-
-// Grafico (Chart.js) renderizado fora da tela e convertido em imagem PNG
-function aprChart(cfg,wIn,hIn){
-  if(!cfg||typeof Chart==="undefined")return null;
-  var PXI=150;
-  cfg.options=cfg.options||{};cfg.options.devicePixelRatio=1;
-  var cv=document.createElement("canvas");cv.width=Math.round(wIn*PXI);cv.height=Math.round(hIn*PXI);
-  cv.style.cssText="position:fixed;left:-99999px;top:0";document.body.appendChild(cv);
-  var img=null;
-  try{var ch=new Chart(cv,cfg);img=ch.toBase64Image("image/png");ch.destroy();}catch(e){img=null;}
-  cv.remove();
-  return img;
 }
 
 // ---- Dados do periodo (mesma regra da tela de Relatorios) ----
@@ -4039,144 +4099,152 @@ function aprDados(){
     pf:getPct("falta",fimP),pa:getPct("atraso",fimP),ps:getPct("5s",fimP),tem5s:P.ns>0,
     motF:top("falta"),motA:top("atraso"),med:med,perdas:perdas,ok:ok,nomes:APR.nomes,
     gerado:new Date().toLocaleDateString("pt-BR"),
-    logoPlaca:window._logoPNG||null,logo:window.LOGO_FERMAR||null,
-    chGP:anoD.length?aprChart(relCfgGP(labels,anoD,1.55,selIdx),9.2,3.55):null,
-    chComp:aprChart(relCfgComp(P,1.25),3.7,3.85)
+    logoPlaca:window._logoPNG||null,logo:window.LOGO_FERMAR||null
   };
 }
 
 // ---- Elementos comuns ----
-function aprHead(cv,D,tit){
+function aprHead(cv,D,tit,sub){
   cv.bg("FFFFFF");
-  cv.rect(0,0,APR_W,.82,{fill:APC.steel});
-  cv.rect(0,.82,APR_W,.05,{fill:APC.bl});
-  if(D.logoPlaca)cv.img(D.logoPlaca,.35,.2,1.93,.42);
-  else cv.text("FERMAR",.35,.15,1.9,.52,{size:22,bold:true,color:"FFFFFF"});
-  cv.text(tit,2.55,.1,5.3,.62,{size:20,bold:true,color:"FFFFFF"});
-  cv.text(D.per,7.9,.1,1.75,.62,{size:10,color:"C9CED6",align:"right"});
-  cv.rect(.35,5.27,APR_W-.7,.01,{fill:APC.line});
-  cv.text("Prêmio Cartão Fermar · "+D.per,.35,5.3,6,.25,{size:8,color:APC.mut});
-  cv.text(D._pg+" / "+D._tot,8.15,5.3,1.5,.25,{size:8,color:APC.mut,align:"right"});
+  cv.rect(0,0,APR_W,.07,{fill:APC.bl});
+  cv.rect(.5,.34,.06,.56,{fill:APC.bl});
+  cv.text(("Prêmio Cartão  ·  "+D.per).toUpperCase(),.7,.3,6.6,.2,{size:8.5,bold:true,color:APC.b});
+  cv.text(tit,.7,.5,6.8,.42,{size:22,bold:true,color:APC.ink});
+  if(sub)cv.text(sub,.5,1.0,9,.26,{size:10.5,color:APC.mut});
+  if(D.logoPlaca)cv.img(D.logoPlaca,7.57,.38,1.93,.42);
+  else cv.text("FERMAR",7.5,.35,2,.5,{size:22,bold:true,color:APC.b,align:"right"});
+  cv.rect(.5,5.24,9,.01,{fill:APC.line});
+  cv.text("Prêmio Cartão Fermar  ·  "+D.per,.5,5.29,6,.22,{size:8,color:APC.mut});
+  cv.text(D._pg+" / "+D._tot,8,5.29,1.5,.22,{size:8,bold:true,color:APC.mut,align:"right"});
 }
 function aprCard(cv,x,y,w,h,cor,lb,val,sub,valSz){
-  cv.rect(x,y,w,h,{fill:"FFFFFF",line:APC.line,r:.08});
-  cv.rect(x+.08,y,w-.16,.06,{fill:cor});
-  cv.text(lb.toUpperCase(),x+.18,y+.14,w-.3,.3,{size:9,bold:true,color:APC.mut});
-  cv.text(val,x+.18,y+.42,w-.3,.5,{size:valSz||20,bold:true,color:cor});
-  if(sub)cv.text(sub,x+.18,y+h-.4,w-.3,.3,{size:9,color:APC.mut});
+  cv.rect(x,y,w,h,{fill:APC.bg});
+  cv.rect(x,y,.06,h,{fill:cor});
+  cv.text(lb.toUpperCase(),x+.2,y+.12,w-.3,.24,{size:8.5,bold:true,color:APC.mut});
+  cv.text(val,x+.2,y+.38,w-.3,.46,{size:valSz||22,bold:true,color:aprTxtCor(cor)});
+  if(sub)cv.text(sub,x+.2,y+h-.36,w-.3,.26,{size:9,color:"6B6B6B"});
 }
 
 // ---- Slides ----
 function aprSCapa(cv,D){
   var P=D.P;
   cv.bg(APC.steel);
-  for(var i=0;i<10;i++)cv.rect(i*.66+.2,0,.05,APR_H,{fill:"FFFFFF",alpha:95});
-  cv.rect(6.6,0,3.4,APR_H,{fill:APC.b});
-  cv.rect(6.5,0,.1,APR_H,{fill:APC.bl});
-  if(D.logoPlaca)cv.img(D.logoPlaca,.6,.7,2.76,.6);
-  else cv.text("FERMAR",.6,.65,3,.7,{size:30,bold:true,color:"FFFFFF"});
-  cv.text("Prêmio Cartão Fermar",.6,1.75,5.8,.7,{size:34,bold:true,color:"FFFFFF"});
-  cv.text("Resultado: "+D.per,.6,2.45,5.8,.45,{size:18,bold:true,color:APC.bl});
-  cv.text("Entenda como as faltas e os atrasos impactaram o prêmio e quanto deixamos de ganhar no período.",.6,3.0,5.5,.8,{size:13,color:"C9CED6",valign:"top"});
+  cv.rect(6.3,0,3.7,APR_H,{fill:APC.b});
+  cv.rect(6.22,0,.08,APR_H,{fill:APC.bl});
+  if(D.logoPlaca)cv.img(D.logoPlaca,.6,.6,2.3,.5);
+  else cv.text("FERMAR",.6,.55,3,.6,{size:28,bold:true,color:"FFFFFF"});
+  cv.rect(.6,1.6,.6,.05,{fill:APC.bl});
+  cv.text("PRÊMIO CARTÃO FERMAR",.6,1.75,5.4,.3,{size:11,bold:true,color:APC.soft});
+  cv.text("Resultado do prêmio",.6,2.05,5.5,.65,{size:34,bold:true,color:"FFFFFF"});
+  cv.text(D.per,.6,2.7,5.5,.5,{size:22,bold:true,color:APC.bl});
+  cv.text("Como as faltas e os atrasos impactaram o prêmio e quanto a equipe deixou de ganhar no período.",.6,3.35,5.2,.7,{size:12.5,color:APC.soft,valign:"top"});
   cv.text("Gerado em "+D.gerado,.6,4.95,4,.3,{size:9,color:APC.mut});
-  cv.text("PRÊMIO PAGO",6.85,1.2,2.9,.35,{size:11,bold:true,color:"FFD6D9",align:"center"});
-  cv.text(pct1(P.pctGanho),6.85,1.55,2.9,.95,{size:50,bold:true,color:"FFFFFF",align:"center"});
-  cv.text("do prêmio previsto",6.85,2.5,2.9,.3,{size:11,color:"FFD6D9",align:"center"});
-  cv.rect(7.45,3.05,1.7,.02,{fill:"FFFFFF",alpha:50});
-  cv.text("DEIXAMOS DE GANHAR",6.85,3.25,2.9,.3,{size:11,bold:true,color:"FFD6D9",align:"center"});
-  cv.text(fmtBRL(P.perd),6.85,3.55,2.9,.6,{size:26,bold:true,color:"FFFFFF",align:"center"});
+  cv.text("PRÊMIO PAGO",6.5,.85,3.3,.3,{size:10.5,bold:true,color:"FFD6D9",align:"center"});
+  cv.text(pct1(P.pctGanho),6.5,1.15,3.3,.8,{size:44,bold:true,color:"FFFFFF",align:"center"});
+  cv.text("do prêmio previsto",6.5,1.95,3.3,.28,{size:10.5,color:"FFD6D9",align:"center"});
+  cv.rect(7.45,2.5,1.4,.015,{fill:"FFFFFF",alpha:55});
+  cv.text("DEIXAMOS DE GANHAR",6.5,2.7,3.3,.3,{size:10.5,bold:true,color:"FFD6D9",align:"center"});
+  cv.text(fmtBRL(P.perd),6.5,3.0,3.3,.55,{size:26,bold:true,color:"FFFFFF",align:"center"});
+  cv.rect(7.45,3.85,1.4,.015,{fill:"FFFFFF",alpha:55});
+  cv.text("PRÊMIO 100%",6.5,4.05,3.3,.3,{size:10.5,bold:true,color:"FFD6D9",align:"center"});
+  cv.text(D.ok.length+" de "+P.linhas.length,6.5,4.35,3.3,.5,{size:24,bold:true,color:"FFFFFF",align:"center"});
+  cv.text("colaboradores sem desconto",6.5,4.85,3.3,.28,{size:10.5,color:"FFD6D9",align:"center"});
 }
 function aprSRegras(cv,D){
-  aprHead(cv,D,"Como funciona o prêmio");
-  cv.text("Cada ocorrência no mês desconta um percentual do prêmio:",.5,1.0,9,.35,{size:13,bold:true,color:APC.ink});
+  aprHead(cv,D,"Como funciona o prêmio","Cada ocorrência no mês desconta um percentual do prêmio.");
   var it=[{lb:"Falta",p:D.pf,c:APC.red},{lb:"Atraso",p:D.pa,c:APC.gld}];
   if(D.tem5s)it.push({lb:"Infração 5S",p:D.ps,c:APC.pur});
-  var gap=.3,w=(9-gap*(it.length-1))/it.length,y=1.45,h=1.85;
+  var gap=.3,w=(9-gap*(it.length-1))/it.length,y=1.45,h=1.75;
   it.forEach(function(t,i){
-    var x=.5+i*(w+gap);
-    cv.rect(x,y,w,h,{fill:"FFFFFF",line:APC.line,r:.08});
-    cv.rect(x+.08,y,w-.16,.07,{fill:t.c});
-    cv.text("1 "+t.lb.toLowerCase(),x,y+.15,w,.35,{size:13,bold:true,color:"555555",align:"center"});
-    cv.text("-"+aprP(t.p),x,y+.5,w,.7,{size:38,bold:true,color:t.c,align:"center"});
-    cv.text(D.med>0?[{t:"= -"+fmtBRL(D.med*t.p/100),bold:true,color:t.c,br:true},{t:"em um prêmio de "+fmtBRL(D.med),size:9,color:APC.mut}]:"do prêmio do mês",x+.1,y+1.2,w-.2,.55,{size:11,align:"center"});
+    var x=.5+i*(w+gap),tc=aprTxtCor(t.c);
+    cv.rect(x,y,w,h,{fill:APC.bg});
+    cv.rect(x,y,w,.07,{fill:t.c});
+    cv.text("1 "+t.lb.toUpperCase(),x,y+.2,w,.28,{size:10,bold:true,color:APC.mut,align:"center"});
+    cv.text("-"+aprP(t.p),x,y+.5,w,.65,{size:38,bold:true,color:tc,align:"center"});
+    cv.text(D.med>0?[{t:"= -"+fmtBRL(D.med*t.p/100),bold:true,color:tc,br:true},{t:"em um prêmio de "+fmtBRL(D.med),size:9,color:APC.mut}]:"do prêmio do mês",x+.1,y+1.18,w-.2,.48,{size:11,align:"center"});
   });
-  cv.rect(.5,3.5,9,.9,{fill:APC.bg,r:.06});
+  cv.rect(.5,3.38,9,.82,{fill:"FFFFFF",line:APC.line});
   cv.text([
     {t:"•  Os descontos se somam dentro do mês e podem chegar a 100% do prêmio.",br:true},
     {t:"•  Cada mês começa do zero: mês novo, nova chance de receber o prêmio inteiro."}
-  ],.7,3.5,8.6,.9,{size:12,color:APC.txt});
+  ],.75,3.38,8.5,.82,{size:11.5,color:APC.txt});
   if(D.med>0){
     var ex=Math.min(100,D.pf+2*D.pa),vd=D.med*ex/100;
-    cv.rect(.5,4.55,9,.55,{fill:"FDE8E9",r:.06});
-    cv.text([{t:"Exemplo: ",bold:true,color:APC.b},{t:"prêmio de "+fmtBRL(D.med)+" com 1 falta e 2 atrasos → desconto de "+aprP(ex)+" → recebe "},{t:fmtBRL(D.med-vd),bold:true,color:APC.grn},{t:" e deixa de ganhar "},{t:fmtBRL(vd),bold:true,color:APC.red}],.7,4.55,8.6,.55,{size:11,color:APC.txt});
+    cv.rect(.5,4.36,9,.56,{fill:"FDE8E9"});
+    cv.rect(.5,4.36,.06,.56,{fill:APC.b});
+    cv.text([{t:"Exemplo: ",bold:true,color:APC.b},{t:"prêmio de "+fmtBRL(D.med)+" com 1 falta e 2 atrasos → desconto de "+aprP(ex)+" → recebe "},{t:fmtBRL(D.med-vd),bold:true,color:APC.grn},{t:" e deixa de ganhar "},{t:fmtBRL(vd),bold:true,color:APC.red}],.75,4.36,8.6,.56,{size:11,color:APC.txt});
   }
-  cv.text("Percentuais vigentes no período (tela Índices). O prêmio exemplo é a média do período.",.5,5.05,9,.2,{size:7.5,color:APC.mut,italic:true});
+  cv.text("Percentuais vigentes no período (tela Índices). O prêmio do exemplo é a média do período.",.5,4.98,9,.2,{size:7.5,color:APC.mut,italic:true});
 }
 function aprSResultado(cv,D){
   var P=D.P;
-  aprHead(cv,D,"Resultado do período");
-  var gap=.25,w=(9-gap*3)/4,y=1.1,h=1.3;
-  aprCard(cv,.5,y,w,h,APC.b,"Prêmio previsto",fmtBRL(P.pot),P.linhas.length+" colaborador"+(P.linhas.length!==1?"es":""));
-  aprCard(cv,.5+(w+gap),y,w,h,APC.grn,"Total pago",fmtBRL(P.pago),pct1(P.pctGanho)+" do previsto");
-  aprCard(cv,.5+2*(w+gap),y,w,h,APC.red,"Deixamos de ganhar",fmtBRL(P.perd),pct1(P.pctPerda)+" do previsto");
-  aprCard(cv,.5+3*(w+gap),y,w,h,APC.grn,"Prêmio 100%",D.ok.length+" de "+P.linhas.length,"sem nenhum desconto");
-  cv.text("Para onde foi o prêmio previsto",.5,2.6,9,.35,{size:12,bold:true,color:APC.ink});
+  aprHead(cv,D,"Resultado do período","Quanto estava previsto, quanto foi pago e quanto deixamos de ganhar.");
+  var gap=.25,w=(9-gap*3)/4,y=1.42,h=1.1;
+  aprCard(cv,.5,y,w,h,APC.ink,"Prêmio previsto",fmtBRL(P.pot),P.linhas.length+" colaborador"+(P.linhas.length!==1?"es":""),20);
+  aprCard(cv,.5+(w+gap),y,w,h,APC.grn,"Total pago",fmtBRL(P.pago),pct1(P.pctGanho)+" do previsto",20);
+  aprCard(cv,.5+2*(w+gap),y,w,h,APC.red,"Deixamos de ganhar",fmtBRL(P.perd),pct1(P.pctPerda)+" do previsto",20);
+  aprCard(cv,.5+3*(w+gap),y,w,h,APC.grn,"Prêmio 100%",D.ok.length+" de "+P.linhas.length,"sem nenhum desconto",20);
+  cv.text("Para onde foi o prêmio previsto",.5,2.68,9,.28,{size:11.5,bold:true,color:APC.ink});
   var bw=9,gw=P.pot>0?bw*P.pago/P.pot:bw,rw=bw-gw;
-  cv.rect(.5,3.0,bw,.55,{fill:APC.line,r:.06});
-  if(gw>.01)cv.rect(.5,3.0,gw,.55,{fill:APC.grn});
-  if(rw>.01)cv.rect(.5+gw,3.0,rw,.55,{fill:APC.red});
-  if(gw>=1.6)cv.text("Pago "+pct1(P.pctGanho),.6,3.0,gw-.2,.55,{size:11,bold:true,color:"FFFFFF"});
-  if(rw>=1.6)cv.text("Perdido "+pct1(P.pctPerda),.5+gw+.1,3.0,rw-.2,.55,{size:11,bold:true,color:"FFFFFF",align:"right"});
-  else if(rw>.01)cv.text("Perdido "+pct1(P.pctPerda),.5,3.58,bw,.25,{size:9,bold:true,color:APC.red,align:"right"});
+  cv.rect(.5,3.0,bw,.46,{fill:APC.line});
+  if(gw>.01)cv.rect(.5,3.0,gw,.46,{fill:APC.grn});
+  if(rw>.01)cv.rect(.5+gw,3.0,rw,.46,{fill:APC.red});
+  if(gw>=1.6)cv.text("Pago  "+pct1(P.pctGanho),.65,3.0,gw-.3,.46,{size:11,bold:true,color:"FFFFFF"});
+  if(rw>=1.6)cv.text("Perdido  "+pct1(P.pctPerda),.5+gw+.15,3.0,rw-.3,.46,{size:11,bold:true,color:"FFFFFF",align:"right"});
+  else if(rw>.01)cv.text("Perdido "+pct1(P.pctPerda),.5,3.48,bw,.22,{size:9,bold:true,color:APC.red,align:"right"});
   var it=[{lb:"Faltas",v:String(P.nf),s:fmtBRL(P.lf)+" perdidos",c:APC.red},{lb:"Atrasos",v:String(P.na),s:fmtBRL(P.la)+" perdidos",c:APC.gld}];
   if(D.tem5s)it.push({lb:"Infrações 5S",v:String(P.ns),s:fmtBRL(P.ls)+" perdidos",c:APC.pur});
   it.push({lb:"Absenteísmo",v:pct1(P.abs),s:P.absF+" falta"+(P.absF!==1?"s":"")+" no período",c:APC.org});
   var w2=(9-gap*(it.length-1))/it.length;
-  it.forEach(function(t,i){aprCard(cv,.5+i*(w2+gap),3.95,w2,1.2,t.c,t.lb,t.v,t.s,18);});
+  it.forEach(function(t,i){aprCard(cv,.5+i*(w2+gap),3.8,w2,1.2,t.c,t.lb,t.v,t.s,20);});
 }
 function aprSMotivos(cv,D){
   var P=D.P;
-  aprHead(cv,D,"Por que perdemos");
+  aprHead(cv,D,"Por que perdemos","Como o valor perdido se divide entre faltas, atrasos"+(D.tem5s?", 5S":"")+" e os motivos mais registrados.");
   if(P.perd<0.005){
-    cv.text("Parabéns!",.5,1.6,9,.8,{size:36,bold:true,color:APC.grn,align:"center"});
-    cv.text("Ninguém teve desconto no prêmio neste período.",.5,2.4,9,.5,{size:16,color:APC.txt,align:"center"});
+    cv.text("Parabéns!",.5,2.0,9,.8,{size:40,bold:true,color:APC.grn,align:"center"});
+    cv.text("Ninguém teve desconto no prêmio neste período.",.5,2.8,9,.5,{size:16,color:APC.txt,align:"center"});
     return;
   }
-  if(D.chComp)cv.img(D.chComp,.35,1.05,3.7,3.85);
-  var x0=4.3,wt=5.3,it=[{lb:"Faltas",v:P.lf,n:P.nf,c:APC.red,u:"falta",pl:"faltas"},{lb:"Atrasos",v:P.la,n:P.na,c:APC.gld,u:"atraso",pl:"atrasos"}];
+  var it=[{lb:"Faltas",v:P.lf,n:P.nf,c:APC.red,u:"falta",pl:"faltas"},{lb:"Atrasos",v:P.la,n:P.na,c:APC.gld,u:"atraso",pl:"atrasos"}];
   if(D.tem5s)it.push({lb:"5S",v:P.ls,n:P.ns,c:APC.pur,u:"infração",pl:"infrações"});
+  var dn=it.filter(function(t){return t.v>0.004;});
+  var dx=.55,dy=1.45,ds=3.3;
+  cv.chart("donut",{labels:dn.map(function(t){return t.lb;}),values:dn.map(function(t){return Math.round(t.v*100)/100;}),colors:dn.map(function(t){return t.c;}),hole:58},dx,dy,ds,ds);
+  cv.text(fmtBRL(P.perd),dx+.6,dy+ds/2-.3,ds-1.2,.36,{size:15,bold:true,color:APC.ink,align:"center"});
+  cv.text("deixamos de ganhar",dx+.6,dy+ds/2+.06,ds-1.2,.24,{size:8.5,color:APC.mut,align:"center"});
+  var x0=4.3,wt=5.2;
   var gap=.2,w=(wt-gap*(it.length-1))/it.length;
   it.forEach(function(t,i){
     var pc=P.perd>0?t.v/P.perd*100:0;
-    aprCard(cv,x0+i*(w+gap),1.1,w,1.35,t.c,t.lb,fmtBRL(t.v),t.n+" "+(t.n!==1?t.pl:t.u)+" · "+aprP(pc)+" da perda",17);
+    aprCard(cv,x0+i*(w+gap),1.42,w,1.18,t.c,t.lb,fmtBRL(t.v),t.n+" "+(t.n!==1?t.pl:t.u)+" · "+aprP(pc),it.length>2?15:18);
   });
-  cv.text("Principais motivos registrados",x0,2.65,wt,.35,{size:12,bold:true,color:APC.ink});
+  cv.text("Principais motivos registrados",x0,2.8,wt,.28,{size:11.5,bold:true,color:APC.ink});
   function lista(arr,x,w,tit,cor){
-    cv.text(tit,x,3.0,w,.28,{size:10,bold:true,color:cor});
-    if(!arr.length){cv.text("Sem registros",x,3.3,w,.3,{size:10,color:APC.mut});return;}
+    cv.text(tit.toUpperCase(),x,3.12,w,.24,{size:9,bold:true,color:aprTxtCor(cor)});
+    if(!arr.length){cv.text("Sem registros",x,3.4,w,.26,{size:10,color:APC.mut});return;}
     var mx=arr[0].n,ls=arr.slice(0,4);
     ls.forEach(function(m,i){
-      var y=3.32+i*.47;
-      cv.text(m.l,x,y,w-.5,.22,{size:9.5,color:APC.txt});
-      cv.text(String(m.n),x+w-.5,y,.5,.22,{size:9.5,bold:true,color:cor,align:"right"});
-      cv.rect(x,y+.25,w,.1,{fill:APC.line,r:.03});
-      cv.rect(x,y+.25,Math.max(.06,w*m.n/mx),.1,{fill:cor,r:.03});
+      var y=3.42+i*.4;
+      cv.text(m.l,x,y,w-.45,.2,{size:9.5,color:APC.txt});
+      cv.text(String(m.n),x+w-.45,y,.45,.2,{size:9.5,bold:true,color:aprTxtCor(cor),align:"right"});
+      cv.rect(x,y+.23,w,.08,{fill:APC.line});
+      cv.rect(x,y+.23,Math.max(.06,w*m.n/mx),.08,{fill:cor});
     });
   }
-  lista(D.motF,x0,2.5,"Faltas",APC.red);
-  lista(D.motA,x0+2.8,2.5,"Atrasos",APC.gld);
+  lista(D.motF,x0,2.45,"Faltas",APC.red);
+  lista(D.motA,x0+2.75,2.45,"Atrasos",APC.gld);
 }
 function aprSTabela(cv,D,ls,pg,npg,fim){
-  aprHead(cv,D,"Quanto cada um deixou de ganhar"+(npg>1?" ("+pg+"/"+npg+")":""));
-  cv.text("Colaboradores com desconto no período, do maior para o menor valor perdido.",.5,.95,9,.28,{size:10,color:APC.mut});
+  aprHead(cv,D,"Quanto cada um deixou de ganhar"+(npg>1?" ("+pg+"/"+npg+")":""),"Colaboradores com desconto no período, do maior para o menor valor perdido.");
   var s5=D.tem5s;
   var colW=s5?[2.5,.7,.75,.6,1.1,.85,1.3,1.1]:[3.1,.7,.75,1.1,.85,1.3,1.1];
   var hd=["Colaborador","Faltas","Atrasos"].concat(s5?["5S"]:[]).concat(["Prêmio","Desconto","Deixou de ganhar","Recebeu"]);
-  var H=APC.b;
-  var rows=[hd.map(function(h,i){return {t:h,bold:true,color:"FFFFFF",fill:H,align:i===0?"left":"center"};})];
+  var H=APC.ink;
+  var rows=[hd.map(function(h,i){return {t:h,bold:true,color:"FFFFFF",fill:H,align:i===0?"left":"center",size:9};})];
   ls.forEach(function(l,i){
-    var f=i%2?"FBF9F9":"FFFFFF";
-    rows.push([{t:l.emp.nome,bold:true,color:APC.b,fill:f},{t:l.f,align:"center",fill:f,color:l.f?APC.red:APC.mut,bold:!!l.f},{t:l.a,align:"center",fill:f,color:l.a?"B07D0A":APC.mut,bold:!!l.a}]
+    var f=i%2?"F8F6F6":"FFFFFF";
+    rows.push([{t:l.emp.nome,bold:true,color:APC.ink,fill:f},{t:l.f,align:"center",fill:f,color:l.f?APC.red:APC.mut,bold:!!l.f},{t:l.a,align:"center",fill:f,color:l.a?APC.gldT:APC.mut,bold:!!l.a}]
       .concat(s5?[{t:l.s,align:"center",fill:f,color:l.s?APC.pur:APC.mut,bold:!!l.s}]:[])
       .concat([{t:fmtBRL(l.val),align:"right",fill:f},{t:"-"+aprP(l.pct),align:"center",fill:f,color:APC.red},{t:"-"+fmtBRL(l.desc),align:"right",fill:f,bold:true,color:APC.red},{t:fmtBRL(l.rec),align:"right",fill:f,bold:true,color:APC.grn}]));
   });
@@ -4186,51 +4254,64 @@ function aprSTabela(cv,D,ls,pg,npg,fim){
       .concat(s5?[{t:P.ns,align:"center",bold:true,fill:T}]:[])
       .concat([{t:"",fill:T},{t:"",fill:T},{t:"-"+fmtBRL(D.perdas.reduce(function(a,l){return a+l.desc;},0)),align:"right",bold:true,color:APC.red,fill:T},{t:"",fill:T}]));
   }
-  cv.table(rows,.5,1.3,{colW:colW,rowH:.3,size:9.5});
+  cv.table(rows,.5,1.4,{colW:colW,rowH:.27,size:9});
 }
 function aprSFaixas(cv,D){
-  aprHead(cv,D,"Quanto deixamos de ganhar");
-  cv.text("Colaboradores agrupados pelo percentual de desconto no período.",.5,.95,9,.28,{size:10,color:APC.mut});
+  aprHead(cv,D,"Quanto deixamos de ganhar","Colaboradores agrupados pelo percentual de desconto no período.");
   var fx=[{l:"Receberam 100% do prêmio",a:-1,b:0},{l:"Desconto de até 15%",a:0,b:15.0001},{l:"Desconto de 15% a 30%",a:15.0001,b:30.0001},{l:"Desconto de 30% a 50%",a:30.0001,b:50.0001},{l:"Desconto acima de 50%",a:50.0001,b:1e9}];
-  var P=D.P,H=APC.b;
+  var P=D.P,H=APC.ink;
   var rows=[["Faixa de desconto","Colaboradores","Deixaram de ganhar","% do total perdido"].map(function(h,i){return {t:h,bold:true,color:"FFFFFF",fill:H,align:i?"center":"left"};})];
   fx.forEach(function(f,i){
     var ls=P.linhas.filter(function(l){var p=l.desc<0.005?0:l.pct;return f.a<0?p===0:(p>f.a&&p<=f.b);});
-    var v=ls.reduce(function(a,l){return a+l.desc;},0),bg=i%2?"FBF9F9":"FFFFFF";
+    var v=ls.reduce(function(a,l){return a+l.desc;},0),bg=i%2?"F8F6F6":"FFFFFF";
     rows.push([{t:f.l,bold:true,color:i?APC.ink:APC.grn,fill:bg},{t:ls.length,align:"center",fill:bg,bold:true},{t:v>0.004?"-"+fmtBRL(v):"—",align:"right",fill:bg,color:APC.red,bold:v>0.004},{t:P.perd>0?aprP(v/P.perd*100):"—",align:"center",fill:bg}]);
   });
   rows.push([{t:"TOTAL",bold:true,color:APC.b,fill:"FDE8E9"},{t:P.linhas.length,align:"center",bold:true,fill:"FDE8E9"},{t:"-"+fmtBRL(P.perd),align:"right",bold:true,color:APC.red,fill:"FDE8E9"},{t:P.perd>0?"100%":"—",align:"center",bold:true,fill:"FDE8E9"}]);
-  cv.table(rows,.9,1.45,{colW:[3.4,1.4,1.7,1.7],rowH:.42,size:11});
+  cv.table(rows,.9,1.55,{colW:[3.4,1.4,1.7,1.7],rowH:.42,size:11});
 }
 function aprSEvolucao(cv,D){
-  var A=D.acum;
-  aprHead(cv,D,"Evolução no ano de "+D.ano);
-  cv.text("Valores pagos e perdidos mês a mês (R$) e linha com o % do prêmio recebido.",.5,.95,9,.28,{size:10,color:APC.mut});
-  if(D.chGP)cv.img(D.chGP,.4,1.25,9.2,3.55);
-  cv.rect(.5,4.82,9,.38,{fill:APC.bg,r:.06});
-  cv.text([{t:"Acumulado "+D.ano+":  ",bold:true,color:APC.ink},{t:"previsto "+fmtBRL(A.pot)+"   ·   "},{t:"pago "+fmtBRL(A.pago),bold:true,color:APC.grn},{t:"   ·   "},{t:"deixamos de ganhar "+fmtBRL(A.perd)+" ("+pct1(A.pctPerda)+")",bold:true,color:APC.red}],.7,4.82,8.6,.38,{size:10.5,color:APC.txt});
+  var A=D.acum,ad=D.anoD,n=ad.length;
+  aprHead(cv,D,"Evolução no ano de "+D.ano,"Valores pagos e perdidos mês a mês e o % do prêmio recebido em cada mês.");
+  // legenda
+  cv.rect(.5,1.4,.14,.14,{fill:APC.grn});cv.text("Pago",.7,1.36,.8,.22,{size:9.5,color:APC.txt});
+  cv.rect(1.35,1.4,.14,.14,{fill:APC.red});cv.text("Perdido",1.55,1.36,1,.22,{size:9.5,color:APC.txt});
+  cv.rect(2.45,1.39,.36,.16,{fill:APC.grn,r:.08});cv.text("% do prêmio recebido no mês",2.9,1.36,3,.22,{size:9.5,color:APC.txt});
+  var pago=ad.map(function(d){return d.pago;}),perd=ad.map(function(d){return d.perd;});
+  var mx=Math.max.apply(null,pago.concat(perd).concat([1]))*1.18;
+  var gap=n<=2?220:n<=4?150:n<=8?90:60;
+  var cx=.5,cw=9,cy=1.72,ch=2.55,plotH=.84;
+  cv.chart("bars",{labels:D.labels,series:[{name:"Pago",values:pago,color:APC.grn},{name:"Perdido",values:perd,color:APC.red}],max:mx,gap:gap,plotH:plotH,lbl:n>8?7.5:n>5?8.5:9},cx,cy,cw,ch);
+  // linha de % recebido, alinhada a cada mes
+  var col=cw/n,pw=Math.min(.78,col-.08);
+  ad.forEach(function(d,i){
+    var x=cx+i*col+(col-pw)/2,c=aprPctCor(d.pctGanho),sel=i===D.selIdx;
+    cv.rect(x,4.33,pw,.27,{fill:c,r:.1,line:sel?APC.ink:null,lw:1.5});
+    cv.text(pct1(d.pctGanho),x,4.33,pw,.27,{size:n>8?8.5:9.5,bold:true,color:"FFFFFF",align:"center"});
+  });
+  cv.rect(.5,4.74,9,.4,{fill:APC.bg});
+  cv.rect(.5,4.74,.06,.4,{fill:APC.b});
+  cv.text([{t:"Acumulado "+D.ano+":  ",bold:true,color:APC.ink},{t:"previsto "+fmtBRL(A.pot)+"   ·   "},{t:"pago "+fmtBRL(A.pago),bold:true,color:APC.grn},{t:"   ·   "},{t:"deixamos de ganhar "+fmtBRL(A.perd)+" ("+pct1(A.pctPerda)+")",bold:true,color:APC.red}],.75,4.74,8.6,.4,{size:10.5,color:APC.txt});
 }
 function aprSDestaques(cv,D){
-  aprHead(cv,D,"Parabéns! Prêmio 100%");
-  cv.text(D.ok.length+" de "+D.P.linhas.length+" colaboradores receberam o prêmio inteiro, sem nenhuma falta ou atraso descontado.",.5,.95,9,.3,{size:11,bold:true,color:APC.grn});
-  var max=36,ls=D.ok.slice(0,D.ok.length>max?max-1:max);
+  aprHead(cv,D,"Parabéns! Prêmio 100%",D.ok.length+" de "+D.P.linhas.length+" colaboradores receberam o prêmio inteiro, sem nenhum desconto.");
+  var max=33,ls=D.ok.slice(0,D.ok.length>max?max-1:max);
   ls.forEach(function(l,i){
-    var c=Math.floor(i/12),r=i%12,x=.6+c*3.05,y=1.4+r*.31;
-    cv.rect(x,y+.08,.14,.14,{fill:APC.grn,r:.04});
-    cv.text(aprNome(l.emp.nome),x+.24,y,2.75,.3,{size:10.5,color:APC.ink});
+    var c=Math.floor(i/11),r=i%11,x=.6+c*3.05,y=1.45+r*.31;
+    cv.rect(x,y+.09,.13,.13,{fill:APC.grn});
+    cv.text(aprNome(l.emp.nome),x+.25,y,2.7,.3,{size:10.5,color:APC.ink});
   });
-  if(D.ok.length>max){var i=max-1,x=.6+Math.floor(i/12)*3.05,y=1.4+(i%12)*.31;cv.text("+ "+(D.ok.length-ls.length)+" colaboradores",x+.24,y,2.75,.3,{size:10.5,bold:true,color:APC.grn});}
+  if(D.ok.length>max){var i=max-1,x=.6+Math.floor(i/11)*3.05,y=1.45+(i%11)*.31;cv.text("+ "+(D.ok.length-ls.length)+" colaboradores",x+.25,y,2.7,.3,{size:10.5,bold:true,color:APC.grn});}
 }
 function aprSFinal(cv,D){
   var P=D.P;
   cv.bg(APC.steel);
-  for(var i=0;i<10;i++)cv.rect(i*.66+.2,0,.05,APR_H,{fill:"FFFFFF",alpha:95});
-  cv.rect(0,0,APR_W,.08,{fill:APC.bl});
-  if(D.logoPlaca)cv.img(D.logoPlaca,7.6,.4,1.93,.42);
-  cv.text("Cada dia conta",.6,.5,6.5,.65,{size:30,bold:true,color:"FFFFFF"});
-  cv.text((D.anual?"No ":"Em ")+D.per.toLowerCase()+", a equipe deixou de ganhar",.6,1.25,8.8,.4,{size:15,color:"C9CED6"});
-  cv.text(fmtBRL(P.perd),.6,1.65,8.8,.85,{size:44,bold:true,color:APC.bl});
-  cv.text("Esse valor poderia estar no cartão de cada um de nós.",.6,2.5,8.8,.35,{size:13,color:"C9CED6"});
+  cv.rect(0,0,APR_W,.07,{fill:APC.bl});
+  if(D.logoPlaca)cv.img(D.logoPlaca,7.57,.45,1.93,.42);
+  cv.rect(.6,.62,.6,.05,{fill:APC.bl});
+  cv.text("Cada dia conta",.6,.75,6.5,.6,{size:32,bold:true,color:"FFFFFF"});
+  cv.text((D.anual?"No ":"Em ")+D.per.toLowerCase()+", a equipe deixou de ganhar",.6,1.45,8.8,.36,{size:14,color:APC.soft});
+  cv.text(fmtBRL(P.perd),.6,1.82,8.8,.8,{size:44,bold:true,color:APC.bl});
+  cv.text("Esse valor poderia estar no cartão de cada um de nós.",.6,2.62,8.8,.32,{size:13,color:APC.soft});
   var it=[
     {t:"Seja pontual",d:"Cada atraso desconta "+aprP(D.pa)+" do prêmio do mês."},
     {t:"Esteja presente",d:"Cada falta desconta "+aprP(D.pf)+" do prêmio do mês."},
@@ -4239,26 +4320,27 @@ function aprSFinal(cv,D){
   var gap=.3,w=(8.8-gap*2)/3;
   it.forEach(function(c,i){
     var x=.6+i*(w+gap);
-    cv.rect(x,3.15,w,1.3,{fill:APC.ink,r:.08});
-    cv.rect(x+.08,3.15,w-.16,.06,{fill:APC.bl});
-    cv.text(c.t,x+.2,3.3,w-.4,.4,{size:14,bold:true,color:"FFFFFF"});
-    cv.text(c.d,x+.2,3.7,w-.4,.65,{size:11,color:"C9CED6",valign:"top"});
+    cv.rect(x,3.2,w,1.25,{fill:APC.dk});
+    cv.rect(x,3.2,.06,1.25,{fill:APC.bl});
+    cv.text(c.t,x+.25,3.32,w-.4,.38,{size:14,bold:true,color:"FFFFFF"});
+    cv.text(c.d,x+.25,3.72,w-.4,.62,{size:11,color:APC.soft,valign:"top"});
   });
   cv.text("Dúvidas sobre o seu prêmio? Procure o RH.",.6,4.85,8.8,.35,{size:12,bold:true,color:"FFFFFF"});
 }
 
-// Lista de slides para o periodo
+// Lista de slides para o periodo (id fixo para lembrar os ocultos)
 function aprSlides(D){
-  var sl=[aprSCapa,aprSRegras,aprSResultado,aprSMotivos];
+  var sl=[{id:"capa",t:"Capa",fn:aprSCapa},{id:"regras",t:"Como funciona o prêmio",fn:aprSRegras},{id:"resultado",t:"Resultado do período",fn:aprSResultado},{id:"motivos",t:"Por que perdemos",fn:aprSMotivos}];
   if(D.nomes){
     var por=11,n=Math.ceil(D.perdas.length/por);
-    for(var i=0;i<n;i++)(function(i){sl.push(function(cv,D){aprSTabela(cv,D,D.perdas.slice(i*por,(i+1)*por),i+1,n,i===n-1);});})(i);
-  }else sl.push(aprSFaixas);
-  if(D.anoD.length)sl.push(aprSEvolucao);
-  if(D.nomes&&D.ok.length)sl.push(aprSDestaques);
-  sl.push(aprSFinal);
+    for(var i=0;i<n;i++)(function(i){sl.push({id:"tabela-"+(i+1),t:"Quanto cada um deixou de ganhar"+(n>1?" ("+(i+1)+"/"+n+")":""),fn:function(cv,D){aprSTabela(cv,D,D.perdas.slice(i*por,(i+1)*por),i+1,n,i===n-1);}});})(i);
+  }else sl.push({id:"faixas",t:"Quanto deixamos de ganhar",fn:aprSFaixas});
+  if(D.anoD.length)sl.push({id:"evolucao",t:"Evolução no ano",fn:aprSEvolucao});
+  if(D.nomes&&D.ok.length)sl.push({id:"destaques",t:"Parabéns! Prêmio 100%",fn:aprSDestaques});
+  sl.push({id:"final",t:"Cada dia conta",fn:aprSFinal});
   return sl;
 }
+function aprVisiveis(sl){var oc=aprOcLoad();return sl.filter(function(s){return !oc[s.id];});}
 
 // ---- Tela ----
 function aprSet(k,v){
@@ -4282,21 +4364,26 @@ function rApr(){
   function box(ic,lb,inner){return "<div style='display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #e3dfdf;border-radius:8px;padding:.35rem .7rem'><i class='ti "+ic+"' style='color:#888;font-size:15px'></i><span style='font-size:12px;color:#555;font-weight:600'>"+lb+"</span>"+inner+"</div>";}
 
   var D=aprDados();
-  var vazio=!D.P.linhas.length;
+  var vazio=!D.P.linhas.length,nv=0;
   var prev="";
   if(vazio){
     prev="<div class='card'><div class='empty'><i class='ti ti-presentation-off'></i>Nenhum colaborador com prêmio cadastrado em "+esc(D.per)+".</div></div>";
   }else{
-    var sl=aprSlides(D);
-    prev="<div class='apr-grid'>"+sl.map(function(fn,i){
-      var cv=aprCanvasHTML();D._pg=i+1;D._tot=sl.length;fn(cv,D);
-      return "<div><div class='apr-n'>Slide "+(i+1)+"</div><div class='apr-sl'>"+cv.html()+"</div></div>";
+    var sl=aprSlides(D),vis=aprVisiveis(sl),noc=sl.length-vis.length;nv=vis.length;
+    prev="<div class='apr-info'><i class='ti ti-info-circle'></i><span><b>"+nv+" de "+sl.length+"</b> slides vão para o PowerPoint. Use <b>Ocultar</b> para tirar um slide da apresentação.</span>"
+      +(noc?"<button class='apr-lnk' onclick='aprMostrarTodos()'><i class='ti ti-eye'></i>Mostrar todos ("+noc+" oculto"+(noc>1?"s":"")+")</button>":"")+"</div>"
+      +"<div class='apr-grid'>"+sl.map(function(s){
+      var hid=vis.indexOf(s)<0,cv=aprCanvasHTML();
+      D._pg=hid?"–":vis.indexOf(s)+1;D._tot=nv;s.fn(cv,D);
+      return "<div class='apr-it"+(hid?" off":"")+"'><div class='apr-n'><span>"+(hid?"Oculto":"Slide "+D._pg)+" &middot; "+esc(s.t)+"</span>"
+        +"<button class='apr-eye' onclick=\"aprToggle('"+s.id+"')\" title='"+(hid?"Incluir este slide no PowerPoint":"Não incluir este slide no PowerPoint")+"'><i class='ti ti-eye"+(hid?"":"-off")+"'></i>"+(hid?"Mostrar":"Ocultar")+"</button></div>"
+        +"<div class='apr-sl'>"+cv.html()+(hid?"<div class='apr-tag'><i class='ti ti-eye-off'></i>Oculto &middot; não vai para o PowerPoint</div>":"")+"</div></div>";
     }).join("")+"</div>";
   }
   document.getElementById("p-apresentacao").innerHTML=
     "<div class='pg-hd'><div><h1 class='h1'>Apresentação do Prêmio</h1>"
     +"<div class='sub'>Slides para explicar aos colaboradores as perdas com faltas e atrasos &middot; "+esc(D.per)+"</div></div>"
-    +"<button class='btnp btn-ic' id='apr-btn' onclick='baixarApresentacao()'"+(vazio?" disabled":"")+"><i class='ti ti-presentation'></i>Baixar PowerPoint (.pptx)</button></div>"
+    +"<button class='btnp btn-ic' id='apr-btn' onclick='baixarApresentacao()'"+(vazio||!nv?" disabled":"")+"><i class='ti ti-presentation'></i>Baixar PowerPoint (.pptx)</button></div>"
     +"<div style='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:1.1rem'>"
     +box("ti-calendar","Ano:","<select id='apr-ano' onchange=\"aprSet('ano',this.value)\" style='"+selSt+"'>"+anoOpts+"</select>")
     +box("ti-calendar-event","Mês:","<select id='apr-mes' onchange=\"aprSet('mes',this.value)\" style='"+selSt+"'>"+mesOpts+"</select>")
@@ -4313,12 +4400,13 @@ function baixarApresentacao(){
     try{
       var D=aprDados();
       if(!D.P.linhas.length){alert("Nenhum colaborador com prêmio no período.");fim();return;}
+      var sl=aprVisiveis(aprSlides(D));
+      if(!sl.length){alert("Todos os slides estão ocultos. Mostre ao menos um slide para gerar a apresentação.");fim();return;}
       var pptx=new window.PptxGenJS();
       pptx.layout="LAYOUT_16x9";
       pptx.author="C@P Consultoria";pptx.company="Fermar";
       pptx.title="Prêmio Cartão Fermar - "+D.per;
-      var sl=aprSlides(D);
-      sl.forEach(function(fn,i){var s=pptx.addSlide();D._pg=i+1;D._tot=sl.length;fn(aprCanvasPPT(pptx,s),D);});
+      sl.forEach(function(it,i){var s=pptx.addSlide();D._pg=i+1;D._tot=sl.length;it.fn(aprCanvasPPT(pptx,s),D);});
       var nome="apresentacao-premio-fermar-"+(D.anual?D.ano:D.mk)+".pptx";
       Promise.resolve(pptx.writeFile({fileName:nome})).then(fim,function(e){alert("Erro ao gerar a apresentação: "+(e&&e.message||e));fim();});
     }catch(e){alert("Erro ao gerar a apresentação: "+e.message);fim();}
